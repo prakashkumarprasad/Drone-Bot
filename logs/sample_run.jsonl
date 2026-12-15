@@ -1,0 +1,15 @@
+{"event": "run_start", "output_path": "C:\\Users\\pg487\\AppData\\Local\\Temp\\stage5_sample_result.json", "pending_constraints": {"bounds": {"max": [10.0, 10.0, 10.0], "min": [0.0, 0.0, 0.0]}, "clearance": 0.5, "goal": [9.0, 5.0, 2.0], "max_altitude": 9.0, "max_distance": 30.0, "obstacles": [{"id": "O1", "max": [6.0, 7.0, 5.0], "min": [4.0, 3.0, 0.0]}], "preference": "shortest", "start": [1.0, 5.0, 2.0]}, "request": "Find three routes and recommend the shortest.", "resume": false, "scene_id": "A", "scene_path": "C:\\Users\\pg487\\Desktop\\Drone-Bot\\datasets\\case_a.json", "thread_id": "21a08745-bc2e-46e6-96c9-5bbc28cd5d46"}
+{"args": {}, "call_id": "patch-1", "event": "tool_call", "tool": "interpret_request_patch"}
+{"event": "tool_result", "ok": true, "tool": "interpret_request_patch"}
+{"args": {"strategy": "horizontal_first"}, "call_id": "plan-1", "event": "tool_call", "tool": "plan_routes"}
+{"event": "tool_result", "ok": false, "tool": "plan_routes"}
+{"accepted_this_attempt": null, "accepted_total": null, "attempt": 1, "event": "strategy", "strategy": null, "tool": "plan_routes"}
+{"accepted": 0, "event": "candidate_count", "rejected": 0, "tool": "plan_routes", "total": 0}
+{"accepted_total": null, "attempts_remaining": null, "event": "validator_outcome", "rejected_count": 0, "search_exhausted": null, "tool": "plan_routes"}
+{"error": "plan_routes failed: simulated transient planner failure", "event": "retry", "failures": 1, "tool": "plan_routes"}
+{"args": {"strategy": "horizontal_first"}, "call_id": "plan-2", "event": "tool_call", "tool": "plan_routes"}
+{"event": "tool_result", "ok": true, "tool": "plan_routes"}
+{"accepted_this_attempt": 3, "accepted_total": 3, "attempt": 2, "event": "strategy", "strategy": "horizontal_first", "tool": "plan_routes"}
+{"accepted": 3, "event": "candidate_count", "rejected": 0, "tool": "plan_routes", "total": 3}
+{"accepted_total": 3, "attempts_remaining": 10, "event": "validator_outcome", "rejected_count": 0, "search_exhausted": false, "tool": "plan_routes"}
+{"attempts": 2, "event": "decision", "explanation": "Recommended route-1 with length 10.277 m and minimum clearance 0.600 m; 3 distinct valid route(s) found.", "recommended": "route-1", "routes": 3, "status": "ok", "thread_id": "21a08745-bc2e-46e6-96c9-5bbc28cd5d46"}

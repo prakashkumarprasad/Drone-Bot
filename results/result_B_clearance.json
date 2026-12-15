@@ -1,0 +1,153 @@
+{
+  "attempts": 1,
+  "constraints_applied": {
+    "clearance": 0.5,
+    "goal": [
+      9.0,
+      5.0,
+      2.0
+    ],
+    "max_altitude": 4.0,
+    "max_distance": 30.0,
+    "obstacle_ids": [
+      "O1",
+      "O2"
+    ],
+    "start": [
+      1.0,
+      5.0,
+      2.0
+    ]
+  },
+  "explanation": "Recommended route-1 with length 10.277 m and minimum clearance 0.600 m; 3 distinct valid route(s) found.",
+  "max_attempts": 12,
+  "preference": "clearance",
+  "recommended_route_id": "route-1",
+  "request": "Now find the route with the greatest clearance among the feasible routes.",
+  "routes": [
+    {
+      "id": "route-1",
+      "length_m": 10.277,
+      "min_clearance_m": 0.6,
+      "rank": 1,
+      "validation": {
+        "checks": {
+          "altitude": true,
+          "bounds": true,
+          "distance": true,
+          "obstacle_clearance": true
+        },
+        "status": "valid"
+      },
+      "waypoints": [
+        [
+          1.0,
+          5.0,
+          2.0
+        ],
+        [
+          3.4,
+          7.6,
+          2.0
+        ],
+        [
+          6.6,
+          7.6,
+          2.0
+        ],
+        [
+          9.0,
+          5.0,
+          2.0
+        ]
+      ]
+    },
+    {
+      "id": "route-2",
+      "length_m": 15.132,
+      "min_clearance_m": 0.6,
+      "rank": 2,
+      "validation": {
+        "checks": {
+          "altitude": true,
+          "bounds": true,
+          "distance": true,
+          "obstacle_clearance": true
+        },
+        "status": "valid"
+      },
+      "waypoints": [
+        [
+          1.0,
+          5.0,
+          2.0
+        ],
+        [
+          3.4,
+          2.6,
+          2.0
+        ],
+        [
+          3.4,
+          7.6,
+          2.0
+        ],
+        [
+          6.6,
+          7.6,
+          2.0
+        ],
+        [
+          9.0,
+          5.0,
+          2.0
+        ]
+      ]
+    },
+    {
+      "id": "route-3",
+      "length_m": 15.132,
+      "min_clearance_m": 0.6,
+      "rank": 3,
+      "validation": {
+        "checks": {
+          "altitude": true,
+          "bounds": true,
+          "distance": true,
+          "obstacle_clearance": true
+        },
+        "status": "valid"
+      },
+      "waypoints": [
+        [
+          1.0,
+          5.0,
+          2.0
+        ],
+        [
+          3.4,
+          7.6,
+          2.0
+        ],
+        [
+          6.6,
+          7.6,
+          2.0
+        ],
+        [
+          6.6,
+          2.6,
+          2.0
+        ],
+        [
+          9.0,
+          5.0,
+          2.0
+        ]
+      ]
+    }
+  ],
+  "scene_id": "B",
+  "schema_version": "1.0",
+  "status": "ok"
+}

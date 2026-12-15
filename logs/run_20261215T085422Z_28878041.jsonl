@@ -1,0 +1,9 @@
+{"event": "run_start", "output_path": "results\\result_A.json", "pending_constraints": {"bounds": {"max": [10.0, 10.0, 10.0], "min": [0.0, 0.0, 0.0]}, "clearance": 0.5, "goal": [9.0, 5.0, 2.0], "max_altitude": 9.0, "max_distance": 30.0, "obstacles": [{"id": "O1", "max": [6.0, 7.0, 5.0], "min": [4.0, 3.0, 0.0]}], "preference": "shortest", "start": [1.0, 5.0, 2.0]}, "request": "Find three routes and recommend the shortest.", "resume": false, "scene_id": "A", "scene_path": "datasets\\case_a.json", "thread_id": "28878041-7b25-4134-916b-49cd8970e617"}
+{"args": {}, "call_id": "3e9f5b58-4fb4-4f9d-9e40-d74ae3f3fe88", "event": "tool_call", "tool": "interpret_request_patch"}
+{"event": "tool_result", "ok": true, "tool": "interpret_request_patch"}
+{"args": {"strategy": "horizontal_first"}, "call_id": "19ed19b4-b2f8-468a-82ff-cc37c493f3be", "event": "tool_call", "tool": "plan_routes"}
+{"event": "tool_result", "ok": true, "tool": "plan_routes"}
+{"accepted_this_attempt": 3, "accepted_total": 3, "attempt": 1, "event": "strategy", "strategy": "horizontal_first", "tool": "plan_routes"}
+{"accepted": 3, "event": "candidate_count", "rejected": 0, "tool": "plan_routes", "total": 3}
+{"accepted_total": 3, "attempts_remaining": 11, "event": "validator_outcome", "rejected_count": 0, "search_exhausted": false, "tool": "plan_routes"}
+{"attempts": 1, "event": "decision", "explanation": "Recommended route-1 with length 10.277 m and minimum clearance 0.600 m; 3 distinct valid route(s) found.", "recommended": "route-1", "routes": 3, "status": "ok", "thread_id": "28878041-7b25-4134-916b-49cd8970e617"}

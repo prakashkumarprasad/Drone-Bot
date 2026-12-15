@@ -1,0 +1,35 @@
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+secrets/
+secrets.json
+credentials.json
+*.secret
+*.key
+*.pem
+
+# LangGraph checkpoints and SQLite sidecars
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+
+# Session state
+session.json
+*_session.json
+sessions/
+
+# Python caches and build output
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+
+# OS and editor clutter
+.DS_Store
+Thumbs.db

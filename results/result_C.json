@@ -1,0 +1,35 @@
+{
+  "attempts": 1,
+  "constraints_applied": {
+    "clearance": 0.5,
+    "goal": [
+      9.0,
+      5.0,
+      2.0
+    ],
+    "max_altitude": 9.0,
+    "max_distance": 30.0,
+    "obstacle_ids": [
+      "wall"
+    ],
+    "start": [
+      1.0,
+      5.0,
+      2.0
+    ]
+  },
+  "explanation": "obstacle 'wall' spans the allowed cross-section after clearance inflation and separates start from goal along axis 0",
+  "max_attempts": 12,
+  "preference": "shortest",
+  "recommended_route_id": null,
+  "request": "Find three routes and recommend the shortest.",
+  "routes": [],
+  "scene_id": "C",
+  "schema_version": "1.0",
+  "shortfall": {
+    "code": "WALL_SEPARATES_START_GOAL",
+    "kind": "proven",
+    "reason": "obstacle 'wall' spans the allowed cross-section after clearance inflation and separates start from goal along axis 0"
+  },
+  "status": "infeasible"
+}

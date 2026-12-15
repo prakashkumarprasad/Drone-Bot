@@ -1,0 +1,9 @@
+{"event": "run_start", "output_path": "results\\result_C.json", "pending_constraints": {"bounds": {"max": [10.0, 10.0, 10.0], "min": [0.0, 0.0, 0.0]}, "clearance": 0.5, "goal": [9.0, 5.0, 2.0], "max_altitude": 9.0, "max_distance": 30.0, "obstacles": [{"id": "wall", "max": [6.0, 10.0, 10.0], "min": [4.0, 0.0, 0.0]}], "preference": "shortest", "start": [1.0, 5.0, 2.0]}, "request": "Find three routes and recommend the shortest.", "resume": false, "scene_id": "C", "scene_path": "datasets\\case_c.json", "thread_id": "3bc52c20-1f6a-48c4-8a59-50c35c6c81ed"}
+{"args": {}, "call_id": "c04d1123-613b-43a9-8705-f95ac02310fa", "event": "tool_call", "tool": "interpret_request_patch"}
+{"event": "tool_result", "ok": true, "tool": "interpret_request_patch"}
+{"args": {"strategy": "horizontal_first"}, "call_id": "c70ef07e-bee5-4a88-99bb-99bcf84b1b8a", "event": "tool_call", "tool": "plan_routes"}
+{"event": "tool_result", "ok": true, "tool": "plan_routes"}
+{"accepted_this_attempt": 0, "accepted_total": 0, "attempt": 1, "event": "strategy", "strategy": "horizontal_first", "tool": "plan_routes"}
+{"accepted": 0, "event": "candidate_count", "rejected": 0, "tool": "plan_routes", "total": 0}
+{"accepted_total": 0, "attempts_remaining": 11, "event": "validator_outcome", "rejected_count": 0, "search_exhausted": false, "tool": "plan_routes"}
+{"attempts": 1, "event": "decision", "explanation": "obstacle 'wall' spans the allowed cross-section after clearance inflation and separates start from goal along axis 0", "recommended": null, "routes": 0, "status": "infeasible", "thread_id": "3bc52c20-1f6a-48c4-8a59-50c35c6c81ed"}

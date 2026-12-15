@@ -1,0 +1,10 @@
+{"event": "run_start", "output_path": "results\\result_B.json", "pending_constraints": {"bounds": {"max": [10.0, 10.0, 10.0], "min": [0.0, 0.0, 0.0]}, "clearance": 0.5, "goal": [9.0, 5.0, 2.0], "max_altitude": 9.0, "max_distance": 30.0, "obstacles": [{"id": "O1", "max": [6.0, 7.0, 5.0], "min": [4.0, 3.0, 0.0]}], "preference": "shortest", "start": [1.0, 5.0, 2.0]}, "request": "Use case B obstacles and limit altitude to 4 m.", "resume": false, "scene_id": "A", "scene_path": "datasets\\case_a.json", "thread_id": "45fd0fdd-277c-485a-9791-2131983b0ddd"}
+{"event": "cache_rejected", "index": 1, "reason": ["obstacle_clearance"]}
+{"args": {"max_altitude": 4, "scene": "Case B"}, "call_id": "a32ab89b-0715-4e2a-8154-0c5f0fcb0ca0", "event": "tool_call", "tool": "interpret_request_patch"}
+{"event": "tool_result", "ok": true, "tool": "interpret_request_patch"}
+{"args": {"strategy": "horizontal_first"}, "call_id": "8738a3f8-f343-4f4e-8343-163f27a3a8da", "event": "tool_call", "tool": "plan_routes"}
+{"event": "tool_result", "ok": true, "tool": "plan_routes"}
+{"accepted_this_attempt": 3, "accepted_total": 3, "attempt": 1, "event": "strategy", "strategy": "horizontal_first", "tool": "plan_routes"}
+{"accepted": 3, "event": "candidate_count", "rejected": 0, "tool": "plan_routes", "total": 3}
+{"accepted_total": 3, "attempts_remaining": 11, "event": "validator_outcome", "rejected_count": 0, "search_exhausted": false, "tool": "plan_routes"}
+{"attempts": 1, "event": "decision", "explanation": "Recommended route-1 with length 10.277 m and minimum clearance 0.600 m; 3 distinct valid route(s) found.", "recommended": "route-1", "routes": 3, "status": "ok", "thread_id": "45fd0fdd-277c-485a-9791-2131983b0ddd"}
