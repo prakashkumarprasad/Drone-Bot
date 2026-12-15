@@ -2,6 +2,7 @@ import json
 import math
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 
 from nav_agent.geometry import validate_route
@@ -113,6 +114,164 @@ class PublicCasePlannerTests(unittest.TestCase):
         self.assertIsNotNone(result.proof)
         self.assertEqual(result.proof.code, PROOF_WALL_SEPARATES_START_GOAL)
         self.assertFalse(result.search_exhausted)
+
+
+class ExactClearanceRegressionTests(unittest.TestCase):
+    def test_case_b_finds_exact_clearance_corridor_route(self):
+        scene = load_scene(DATASETS / "case_b.json")
+        result = plan_routes(scene, strategy="alternate_paths", max_routes=3)
+
+        self.assertFalse(result.search_exhausted)
+        expected = (
+            (1.0, 5.0, 2.0),
+            (3.4, 2.5, 2.0),
+            (6.6, 2.5, 2.0),
+            (9.0, 5.0, 2.0),
+        )
+        matches = [
+            candidate
+            for candidate in result.routes
+            if candidate.waypoints == expected
+        ]
+        self.assertEqual(len(matches), 1)
+        candidate = matches[0]
+        validation = validate_route(candidate.waypoints, scene)
+        self.assertTrue(validation.valid, validation.failed_checks)
+        self.assertAlmostEqual(
+            candidate.length_m,
+            2.0 * math.hypot(2.4, 2.5) + 3.2,
+            places=9,
+        )
+        self.assertAlmostEqual(candidate.min_clearance_m, 0.5, places=9)
+
+    def test_case_b_shortest_returns_three_distinct_valid_routes(self):
+        scene = load_scene(DATASETS / "case_b.json")
+        result = plan_routes(scene, strategy="alternate_paths", max_routes=3)
+        expected = (
+            (1.0, 5.0, 2.0),
+            (3.4, 2.5, 2.0),
+            (6.6, 2.5, 2.0),
+            (9.0, 5.0, 2.0),
+        )
+
+        self.assertEqual(len(result.routes), 3)
+        self.assertEqual(result.routes[0].waypoints, expected)
+        for candidate in result.routes:
+            validation = validate_route(candidate.waypoints, scene)
+            self.assertTrue(validation.valid, validation.failed_checks)
+        for index, first in enumerate(result.routes):
+            for second in result.routes[index + 1 :]:
+                self.assertTrue(
+                    routes_are_distinct(first.waypoints, second.waypoints)
+                )
+
+    def test_case_b_clearance_preference_uses_bounds_corner_route(self):
+        scene = replace(
+            load_scene(DATASETS / "case_b.json"),
+            preference="clearance",
+        )
+        result = plan_routes(scene, strategy="alternate_paths", max_routes=3)
+
+        self.assertGreaterEqual(len(result.routes), 1)
+        expected = (
+            (1.0, 5.0, 2.0),
+            (0.0, 10.0, 2.0),
+            (10.0, 10.0, 2.0),
+            (9.0, 5.0, 2.0),
+        )
+        best = result.routes[0]
+        self.assertEqual(best.waypoints, expected)
+        validation = validate_route(best.waypoints, scene)
+        self.assertTrue(validation.valid, validation.failed_checks)
+        self.assertAlmostEqual(best.min_clearance_m, 3.0, places=9)
+        self.assertAlmostEqual(
+            best.length_m,
+            2.0 * math.hypot(1.0, 5.0) + 10.0,
+            places=9,
+        )
+
+    def test_case_b_clearance_preference_returns_three_ranked_routes(self):
+        scene = replace(
+            load_scene(DATASETS / "case_b.json"),
+            preference="clearance",
+        )
+        result = plan_routes(scene, strategy="alternate_paths", max_routes=3)
+
+        self.assertFalse(result.search_exhausted)
+        self.assertEqual(len(result.routes), 3)
+        clearances = [candidate.min_clearance_m for candidate in result.routes]
+        self.assertEqual(clearances, sorted(clearances, reverse=True))
+        for candidate in result.routes:
+            validation = validate_route(candidate.waypoints, scene)
+            self.assertTrue(validation.valid, validation.failed_checks)
+        for index, first in enumerate(result.routes):
+            for second in result.routes[index + 1 :]:
+                self.assertTrue(
+                    routes_are_distinct(first.waypoints, second.waypoints)
+                )
+
+    def test_case_b_graph_stays_compact(self):
+        scene = load_scene(DATASETS / "case_b.json")
+        result = plan_routes(scene, strategy="alternate_paths", max_routes=3)
+        self.assertEqual(len(result.routes), 3)
+        self.assertLessEqual(result.stats.nodes, 40)
+
+    def test_case_a_graph_stays_compact(self):
+        scene = load_scene(DATASETS / "case_a.json")
+        result = plan_routes(scene, strategy="alternate_paths", max_routes=3)
+        self.assertEqual(len(result.routes), 3)
+        self.assertLessEqual(result.stats.nodes, 40)
+
+    def test_generic_two_obstacle_gap_finds_exact_clearance_route(self):
+        scene = make_scene(
+            bounds={"min": [0, 0, 0], "max": [12, 8, 6]},
+            start=[1, 4, 1],
+            goal=[11, 4, 1],
+            max_altitude=2,
+            max_distance=30,
+            clearance=0.75,
+            obstacles=[
+                {"id": "lower", "min": [5, 0, 0], "max": [7, 2, 6]},
+                {"id": "upper", "min": [5, 3.5, 0], "max": [7, 8, 6]},
+            ],
+        )
+        result = plan_routes(scene, strategy="alternate_paths", max_routes=3)
+
+        self.assertIsNone(result.proof)
+        self.assertGreaterEqual(len(result.routes), 1)
+        best = result.routes[0]
+        validation = validate_route(best.waypoints, scene)
+        self.assertTrue(validation.valid, validation.failed_checks)
+        self.assertAlmostEqual(best.min_clearance_m, 0.75, places=9)
+        self.assertAlmostEqual(
+            best.length_m,
+            2.0 * math.hypot(3.15, 1.25) + 3.7,
+            places=9,
+        )
+        self.assertTrue(any(abs(point[1] - 2.75) <= 1e-9 for point in best.waypoints))
+
+    def test_generic_obstacle_near_bounds_uses_exact_clearance_offset(self):
+        scene = make_scene(
+            bounds={"min": [0, 0, 0], "max": [10, 8, 10]},
+            start=[1, 5, 2],
+            goal=[9, 5, 2],
+            max_altitude=4,
+            max_distance=30,
+            clearance=0.5,
+            obstacles=[
+                {"id": "tall", "min": [4, 0, 0], "max": [6, 7.5, 10]},
+            ],
+        )
+        result = plan_routes(scene, strategy="alternate_paths", max_routes=3)
+
+        self.assertIsNone(result.proof)
+        self.assertGreaterEqual(len(result.routes), 1)
+        best = result.routes[0]
+        validation = validate_route(best.waypoints, scene)
+        self.assertTrue(validation.valid, validation.failed_checks)
+        self.assertAlmostEqual(best.min_clearance_m, 0.5, places=9)
+        self.assertLess(best.length_m, 11.5)
+        self.assertTrue(any(abs(point[1] - 8.0) <= 1e-9 for point in best.waypoints))
 
 
 class GenericScenePlannerTests(unittest.TestCase):

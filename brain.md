@@ -180,16 +180,25 @@ Bounds and altitude are inclusive. Route length must be
 The planner builds a compact visibility graph:
 
 1. Add start and goal.
-2. For every obstacle, propose detour points from its expanded corners, face
-   centers, and bounds-derived horizontal edge points. Expansion by
-   `clearance + 0.1 m` is only a way to propose candidates, not proof of safety.
+2. For every obstacle, propose detour points from its expanded corners and face
+   centers, plus bounds-derived horizontal edge and corner points. Expansion by
+   `clearance + 0.1 m` proposes safe candidates; when that margin would cross
+   another obstacle or an allowed bound, the planner also adds exact-clearance
+   variants on the tight faces. Expansion is only a way to propose candidates,
+   not proof of safety.
 3. Keep only points that are inside bounds/altitude and clear of every obstacle.
 4. Connect two nodes only when `validate_route` confirms the whole segment is
    legal against the real scene.
-5. Search simple paths with a priority queue ordered by Euclidean length.
+5. Search simple paths with a priority queue: `shortest` uses A* ordered by path
+   length plus straight-line distance to the goal; `clearance` prioritizes coarse
+   clearance buckets and then the same remaining-distance estimate.
 6. Stop expanding at the goal, at 30 waypoints, or at the distance limit.
-7. Remove duplicate and exactly collinear waypoints, then validate again.
-8. Deduplicate waypoint signatures and apply distinctness.
+7. Remove duplicate and exactly collinear waypoints. Candidate paths are
+   collected within the work bounds rather than accepting the first three found.
+8. Rank collected candidates deterministically, deduplicate waypoint signatures,
+   and select distinct routes (first trying `2.5 m` separation, then the
+   assignment's `1.5 m` rule). Selected routes are revalidated with the exact
+   validator.
 9. Bound the work: at most 200 nodes, 60,000 expansions, and 500 complete paths.
 
 Strategies only change which candidate nodes are offered:
@@ -273,8 +282,10 @@ request patch changes only what the user named. For example:
 
 Before using cached waypoints, the CLI calls the exact validator again against
 the merged constraints and recomputes length/clearance. Stale routes are dropped.
-A preference-only change can therefore reuse the surviving cache and re-rank it.
-The session is committed only after the result file is successfully written.
+A preference-only change starts a new run with the new preference; surviving
+cached candidates are revalidated and can fill remaining slots or be re-ranked
+when no new routes are returned. The session is committed only after the result
+file is successfully written.
 
 ## 11. SqliteSaver, thread_id, and run resumption
 
@@ -330,7 +341,8 @@ Expected verified outcomes:
 > deterministic tools. The model first calls `interpret_request_patch`, so only
 > explicitly requested fields change on top of the saved session. Then it calls
 > `plan_routes` with a strategy. Python builds a bounded visibility graph from
-> start, goal, and obstacle-offset detour points, and only adds an edge when the
+> start, goal, obstacle-offset detour points, tight-face exact-clearance variants,
+> and bounds corners, and only adds an edge when the
 > exact full-segment validator says it is legal. The validator computes exact
 > segment-to-box minimum distance, checks bounds, altitude, clearance, and total
 > distance, and returns length and minimum clearance. Returned candidates are
@@ -391,9 +403,11 @@ Expected verified outcomes:
 | `routes_are_distinct` | Two-direction 1.5 m sampled distinctness rule. |
 | `prove_infeasibility` | Limited deterministic proofs. |
 | `plan_routes` | Main entry: proof, node/edge build, bounded path search, distinct selection. |
-| `_build_nodes`, `_obstacle_detour_points`, `_bounds_detour_points` | Candidate node generation by strategy. |
+| `_build_nodes`, `_obstacle_detour_points`, `_bounds_detour_points` | Candidate node generation by strategy, including bounds corners. |
+| `_tight_faces`, `_exact_clearance_variants` | Add exact-clearance snaps where safe offsets would cross obstacles or allowed bounds. |
 | `_build_adjacency`, `_segment_is_valid` | Add edges only after full-segment validation. |
-| `_search_routes` | Best-first simple-path search with distinctness and caps. |
+| `_search_routes`, `_edge_clearance` | Preference-aware bounded simple-path search with exact path clearance and candidate collection. |
+| `_rank_candidates`, `_select_distinct_new_routes` | Lazy deterministic result ranking and strong-then-exact distinct selection. |
 | `_prove_wall_separation`, `_cross_section_blocked` | Conservative wall proof using real clearance geometry. |
 
 ### `nav_agent/agent.py`

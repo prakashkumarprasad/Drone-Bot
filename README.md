@@ -100,8 +100,10 @@ python run.py --scene datasets/case_c.json --request "Find three routes and reco
   constraints stay unchanged unless the request changes them.
 - Cached candidate waypoints are stored in `session.json`. Before reuse they are
   revalidated from scratch against the current scene; cached metrics and
-  validation flags are never trusted. A preference-only change re-ranks the
-  surviving cache. A geometry/altitude change drops routes that no longer pass.
+  validation flags are never trusted. A preference-only change plans with the new
+  preference; surviving cached candidates are revalidated and can fill remaining
+  route slots or be re-ranked when no new routes are returned. A
+  geometry/altitude change drops routes that no longer pass.
 
 The session file also stores a pending `active_run` record (thread id, exact
 request, resolved scene/output paths, pending constraints, initial graph input).
@@ -180,6 +182,10 @@ the model supplies only explicit request fields or a planning strategy.
 
 - Scene bounds are inclusive. The effective altitude limit is the intersection of
   the scene bounds and `z <= max_altitude`.
+- Candidate detour nodes use a safe margin (`clearance + 0.1 m`) and add
+  exact-clearance variants on tight faces where that margin would cross another
+  obstacle or an allowed bound, plus bounds-corner detour points. The exact
+  geometry validator remains the sole authority on route validity.
 - A clearance check passes when `minimum_distance + 1e-6 >= clearance`; exact
   contact is valid. Bounds and altitude use exact inclusive checks.
 - At `clearance = 0`, touching an obstacle face/edge is allowed, but entering the

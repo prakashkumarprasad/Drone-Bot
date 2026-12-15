@@ -36,6 +36,7 @@ from .geometry import (
     euclidean_distance,
     point_to_aabb_distance,
     segment_intersects_aabb_interior,
+    segment_to_aabb_min_distance,
     validate_route,
 )
 from .models import Obstacle, Point, Scene
@@ -544,7 +545,77 @@ def _obstacle_detour_points(scene: Scene, obstacle: Obstacle) -> list[Point]:
             points.append((center[0], y, z))
     for z in (expanded_min[2], expanded_max[2]):
         points.append((center[0], center[1], z))
-    return points
+    min_tight, max_tight = _tight_faces(scene, obstacle, offset)
+    return _exact_clearance_variants(
+        points, obstacle, scene.clearance, min_tight, max_tight
+    )
+
+
+def _tight_faces(
+    scene: Scene,
+    obstacle: Obstacle,
+    offset: float,
+) -> tuple[set[int], set[int]]:
+    """Faces whose safe offset crosses another obstacle or an allowed bound."""
+
+    low, high = _allowed_region(scene)
+    min_tight: set[int] = set()
+    max_tight: set[int] = set()
+    for axis in range(3):
+        for other in scene.obstacles:
+            if other is obstacle:
+                continue
+            if (
+                other.max[axis] <= obstacle.min[axis]
+                and obstacle.min[axis] - other.max[axis] < 2.0 * offset
+            ):
+                min_tight.add(axis)
+            if (
+                other.min[axis] >= obstacle.max[axis]
+                and other.min[axis] - obstacle.max[axis] < 2.0 * offset
+            ):
+                max_tight.add(axis)
+        if (
+            obstacle.min[axis] - offset < low[axis]
+            and obstacle.min[axis] - scene.clearance >= low[axis] - CLEARANCE_TOLERANCE
+        ):
+            min_tight.add(axis)
+        if (
+            obstacle.max[axis] + offset > high[axis]
+            and obstacle.max[axis] + scene.clearance <= high[axis] + CLEARANCE_TOLERANCE
+        ):
+            max_tight.add(axis)
+    return min_tight, max_tight
+
+
+def _exact_clearance_variants(
+    points: Iterable[Point],
+    obstacle: Obstacle,
+    clearance: float,
+    min_tight: set[int],
+    max_tight: set[int],
+) -> list[Point]:
+    """Add exact-clearance snaps on the given tight faces."""
+
+    safe_min, safe_max = _expanded_box(obstacle, clearance + SAFETY_MARGIN_M)
+    exact_min, exact_max = _expanded_box(obstacle, clearance)
+    variants: list[Point] = []
+    for point in points:
+        variants.append(point)
+        for axis in range(3):
+            if axis in min_tight and abs(point[axis] - safe_min[axis]) <= 1e-12:
+                value = exact_min[axis]
+            elif axis in max_tight and abs(point[axis] - safe_max[axis]) <= 1e-12:
+                value = exact_max[axis]
+            else:
+                continue
+            variants.append(
+                tuple(
+                    value if index == axis else point[index]
+                    for index in range(3)
+                )
+            )
+    return variants
 
 
 def _bounds_detour_points(scene: Scene, obstacle: Obstacle) -> list[Point]:
@@ -552,7 +623,7 @@ def _bounds_detour_points(scene: Scene, obstacle: Obstacle) -> list[Point]:
     expanded_min, expanded_max = _expanded_box(
         obstacle, scene.clearance + SAFETY_MARGIN_M
     )
-    z_levels = (scene.start[2], scene.goal[2])
+    z_levels = sorted({scene.start[2], scene.goal[2]})
 
     points: list[Point] = []
     for z in z_levels:
@@ -561,6 +632,9 @@ def _bounds_detour_points(scene: Scene, obstacle: Obstacle) -> list[Point]:
                 points.append((x, y, z))
         for y in (low[1], high[1]):
             for x in (expanded_min[0], expanded_max[0]):
+                points.append((x, y, z))
+        for x in (low[0], high[0]):
+            for y in (low[1], high[1]):
                 points.append((x, y, z))
     return points
 
@@ -649,14 +723,20 @@ def _search_routes(
 
     start_index = 0
     goal_index = 1
-    heap: list[tuple[float, tuple[int, ...]]] = [(0.0, (start_index,))]
+    goal_point = nodes[goal_index]
+    heap: list[tuple[tuple[float, float], float, tuple[int, ...], float]] = [
+        (
+            (0.0, euclidean_distance(nodes[start_index], goal_point)),
+            0.0,
+            (start_index,),
+            math.inf,
+        )
+    ]
     expansions = 0
     complete_paths = 0
     seen_signatures: set[tuple[Point, ...]] = set()
-    selected_exact: list[RouteCandidate] = list(existing)
-    selected_strong: list[RouteCandidate] = list(existing)
-    found_exact: list[RouteCandidate] = []
-    found_strong: list[RouteCandidate] = []
+    edge_clearances: dict[tuple[int, int], float] = {}
+    candidates: list[RouteCandidate] = []
     truncated = False
 
     while heap:
@@ -664,7 +744,7 @@ def _search_routes(
             truncated = True
             break
 
-        length, path = heapq.heappop(heap)
+        _, length, path, path_clearance = heapq.heappop(heap)
         if length > scene.max_distance + CLEARANCE_TOLERANCE:
             break
 
@@ -674,46 +754,18 @@ def _search_routes(
         if current == goal_index:
             complete_paths += 1
             waypoints = _simplify_waypoints(tuple(nodes[index] for index in path))
-            signature = waypoints
-            if signature in excluded or signature in seen_signatures:
+            if waypoints in excluded or waypoints in seen_signatures:
                 continue
-            seen_signatures.add(signature)
-
-            validation = validate_route(waypoints, scene)
-            if not validation.valid or len(waypoints) > MAX_WAYPOINTS:
+            seen_signatures.add(waypoints)
+            if len(waypoints) > MAX_WAYPOINTS:
                 continue
-
-            candidate = RouteCandidate(
-                waypoints=waypoints,
-                length_m=validation.length_m,
-                min_clearance_m=validation.min_clearance_m,
+            candidates.append(
+                RouteCandidate(
+                    waypoints=waypoints,
+                    length_m=length,
+                    min_clearance_m=path_clearance,
+                )
             )
-
-            if len(found_exact) < max_routes and all(
-                _routes_are_distinct_with(
-                    candidate.waypoints,
-                    other.waypoints,
-                    SAMPLE_INTERVAL_M,
-                    DISTINCT_MIN_DISTANCE_M,
-                )
-                for other in selected_exact
-            ):
-                found_exact.append(candidate)
-                selected_exact.append(candidate)
-
-            if len(found_strong) < max_routes and all(
-                _routes_are_distinct_with(
-                    candidate.waypoints,
-                    other.waypoints,
-                    SAMPLE_INTERVAL_M,
-                    STRONG_DISTINCT_MIN_DISTANCE_M,
-                )
-                for other in selected_strong
-            ):
-                found_strong.append(candidate)
-                selected_strong.append(candidate)
-                if len(found_strong) >= max_routes:
-                    return found_strong, expansions, complete_paths, False
             continue
 
         if len(path) >= MAX_WAYPOINTS:
@@ -725,8 +777,97 @@ def _search_routes(
             new_length = length + weight
             if new_length > scene.max_distance + CLEARANCE_TOLERANCE:
                 continue
-            heapq.heappush(heap, (new_length, path + (neighbour,)))
+            remaining = euclidean_distance(nodes[neighbour], goal_point)
+            if new_length + remaining > scene.max_distance + CLEARANCE_TOLERANCE:
+                continue
+            edge_clearance = _edge_clearance(
+                (min(current, neighbour), max(current, neighbour)),
+                nodes,
+                scene,
+                edge_clearances,
+            )
+            new_clearance = min(path_clearance, edge_clearance)
+            astar = new_length + remaining
+            if scene.preference == "clearance":
+                priority = (-round(new_clearance * 2.0) / 2.0, astar)
+            else:
+                priority = (astar, 0.0)
+            heapq.heappush(
+                heap,
+                (priority, new_length, path + (neighbour,), new_clearance),
+            )
 
-    if len(found_strong) >= max_routes:
-        return found_strong, expansions, complete_paths, truncated
-    return found_exact, expansions, complete_paths, truncated
+    ranked = _rank_candidates(candidates, scene.preference)
+    selected = _select_distinct_new_routes(ranked, max_routes, existing)
+    valid_selected: list[RouteCandidate] = []
+    for candidate in selected:
+        validation = validate_route(candidate.waypoints, scene)
+        if not validation.valid:
+            continue
+        valid_selected.append(
+            RouteCandidate(
+                waypoints=candidate.waypoints,
+                length_m=validation.length_m,
+                min_clearance_m=validation.min_clearance_m,
+            )
+        )
+    return valid_selected, expansions, complete_paths, truncated
+
+
+def _edge_clearance(
+    key: tuple[int, int],
+    nodes: Sequence[Point],
+    scene: Scene,
+    cache: dict[tuple[int, int], float],
+) -> float:
+    if key not in cache:
+        if not scene.obstacles:
+            cache[key] = math.inf
+        else:
+            first = nodes[key[0]]
+            second = nodes[key[1]]
+            cache[key] = min(
+                segment_to_aabb_min_distance(
+                    first, second, obstacle.min, obstacle.max
+                )
+                for obstacle in scene.obstacles
+            )
+    return cache[key]
+
+
+def _rank_candidates(
+    candidates: Sequence[RouteCandidate],
+    preference: str,
+) -> list[RouteCandidate]:
+    if not candidates:
+        return []
+    from .results import rank_routes
+
+    return rank_routes(candidates, preference)
+
+
+def _select_distinct_new_routes(
+    ranked: Sequence[RouteCandidate],
+    max_routes: int,
+    existing: Sequence[RouteCandidate],
+) -> list[RouteCandidate]:
+    for min_distance in (STRONG_DISTINCT_MIN_DISTANCE_M, DISTINCT_MIN_DISTANCE_M):
+        selected = list(existing)
+        found: list[RouteCandidate] = []
+        for candidate in ranked:
+            if len(found) >= max_routes:
+                break
+            if all(
+                _routes_are_distinct_with(
+                    candidate.waypoints,
+                    other.waypoints,
+                    SAMPLE_INTERVAL_M,
+                    min_distance,
+                )
+                for other in selected
+            ):
+                found.append(candidate)
+                selected.append(candidate)
+        if len(found) >= max_routes:
+            return found
+    return found

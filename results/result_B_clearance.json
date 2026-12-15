@@ -19,7 +19,7 @@
       2.0
     ]
   },
-  "explanation": "Recommended route-1 with length 10.277 m and minimum clearance 0.600 m; 3 distinct valid route(s) found.",
+  "explanation": "Recommended route-1 with length 20.198 m and minimum clearance 3.000 m; 3 distinct valid route(s) found.",
   "max_attempts": 12,
   "preference": "clearance",
   "recommended_route_id": "route-1",
@@ -27,8 +27,8 @@
   "routes": [
     {
       "id": "route-1",
-      "length_m": 10.277,
-      "min_clearance_m": 0.6,
+      "length_m": 20.198,
+      "min_clearance_m": 3.0,
       "rank": 1,
       "validation": {
         "checks": {
@@ -46,13 +46,13 @@
           2.0
         ],
         [
-          3.4,
-          7.6,
+          0.0,
+          10.0,
           2.0
         ],
         [
-          6.6,
-          7.6,
+          10.0,
+          10.0,
           2.0
         ],
         [
@@ -64,8 +64,8 @@
     },
     {
       "id": "route-2",
-      "length_m": 15.132,
-      "min_clearance_m": 0.6,
+      "length_m": 25.099,
+      "min_clearance_m": 3.0,
       "rank": 2,
       "validation": {
         "checks": {
@@ -83,18 +83,18 @@
           2.0
         ],
         [
-          3.4,
+          0.0,
           2.6,
           2.0
         ],
         [
-          3.4,
-          7.6,
+          0.0,
+          10.0,
           2.0
         ],
         [
-          6.6,
-          7.6,
+          10.0,
+          10.0,
           2.0
         ],
         [
@@ -106,8 +106,8 @@
     },
     {
       "id": "route-3",
-      "length_m": 15.132,
-      "min_clearance_m": 0.6,
+      "length_m": 25.099,
+      "min_clearance_m": 3.0,
       "rank": 3,
       "validation": {
         "checks": {
@@ -125,17 +125,17 @@
           2.0
         ],
         [
-          3.4,
-          7.6,
+          0.0,
+          10.0,
           2.0
         ],
         [
-          6.6,
-          7.6,
+          10.0,
+          10.0,
           2.0
         ],
         [
-          6.6,
+          10.0,
           2.6,
           2.0
         ],

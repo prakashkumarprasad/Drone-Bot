@@ -201,9 +201,13 @@ class RequiredResultTests(unittest.TestCase):
         self.assertEqual(
             constraints_clear["max_altitude"], constraints_b["max_altitude"]
         )
-        self.assertEqual(
+        self.assertNotEqual(
             [route["waypoints"] for route in result_clear["routes"]],
             [route["waypoints"] for route in result_b["routes"]],
+        )
+        self.assertGreater(
+            result_clear["routes"][0]["min_clearance_m"],
+            result_b["routes"][0]["min_clearance_m"],
         )
 
 

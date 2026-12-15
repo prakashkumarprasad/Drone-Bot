@@ -21,30 +21,36 @@
   `PlanResult.feasible` property, stale run logs, stale/empty `.env`, and no
   unused imports or debug prints were found. Added one focused valid
   `max_distance`/`clearance` patch test to close a test-coverage gap.
+- [x] Exact-clearance planner hardening: added tight-face exact-clearance
+  variants, bounds-corner detour points, preference-aware shortest/clearance
+  search priority, exact path-clearance tracking during search, deterministic
+  candidate ranking/distinct selection, eight planner regression tests, and an
+  updated required-result preference check. Regenerated `result_B.json` and
+  `result_B_clearance.json`.
 - [x] Re-ran the complete offline suite and all four required CLI scenarios after
   cleanup using the real local Ollama `qwen3:4b` provider.
 - [x] Revalidated all four result files against the supplied schema and re-ran the
   independent required-result checker.
 - [x] Secret scan over project text files and `checkpoints.sqlite` found no real
-  API keys or private keys.
+  API keys or private keys in tracked files.
 
 ## Final required results
 | File | Status | Attempts | Routes | Preference | Notes |
 |---|---|---:|---:|---|---|
 | `results/result_A.json` | `ok` | 1 | 3 | `shortest` | Recommended route-1: length `10.277 m`, min clearance `0.600 m`. |
-| `results/result_B.json` | `ok` | 1 | 3 | `shortest` | Scene `B`, `max_altitude=4.0`, obstacles `O1`/`O2`; other A constraints retained. |
-| `results/result_B_clearance.json` | `ok` | 1 | 3 | `clearance` | Same B geometry/constraints; only preference changed. |
+| `results/result_B.json` | `ok` | 1 | 3 | `shortest` | Scene `B`, `max_altitude=4.0`, obstacles `O1`/`O2`; recommended route-1 is the exact-clearance corridor: length `10.131 m`, min clearance `0.500 m`. |
+| `results/result_B_clearance.json` | `ok` | 1 | 3 | `clearance` | Same B geometry/constraints; only preference changed; recommended route-1 has length `20.198 m`, min clearance `3.000 m` via bounds corners. |
 | `results/result_C.json` | `infeasible` | 1 | 0 | `shortest` | Proven `WALL_SEPARATES_START_GOAL` for the supplied `wall`. |
 
 The shared A → B → B-clearance session is `results/session.json` (runtime state,
 Git-ignored). Its final state is scene `B`, `max_altitude=4.0`, preference
 `clearance`, obstacles `O1`/`O2`, cached routes present, and `active_run=null`.
 
-Final run logs (new Stage 7 runs):
-- `logs/run_20261215T085422Z_28878041.jsonl` — A
-- `logs/run_20261215T085528Z_45fd0fdd.jsonl` — B
-- `logs/run_20261215T085604Z_8086f0ef.jsonl` — B-clearance
-- `logs/run_20261215T085636Z_3bc52c20.jsonl` — C
+Final run logs (latest exact-clearance runs):
+- `logs/run_20261215T123321Z_5709edf2.jsonl` — A
+- `logs/run_20261215T123409Z_0c71ff95.jsonl` — B
+- `logs/run_20261215T123433Z_e65a1e5a.jsonl` — B-clearance
+- `logs/run_20261215T123507Z_b1877274.jsonl` — C
 
 `logs/sample_run.jsonl` remains the sample trace with a tool call, a simulated
 planner failure/retry, validator outcomes, and a decision. `checkpoints.sqlite`
@@ -52,15 +58,15 @@ is the generated LangGraph checkpoint database (Git-ignored).
 
 ## Exact commands and verified results
 - `python --version` — Python 3.12.0.
-- `python -m unittest discover -s tests -v` — **PASS** — **145 tests**, 0 failures
-  (34.852 s) after cleanup and the added patch test.
+- `python -m unittest discover -s tests -v` — **PASS** — **153 tests**, 0 failures
+  (73.152 s) after the exact-clearance planner changes and regression tests.
 - `python -m unittest tests.test_required_results -v` — **PASS** — 5 tests,
   0 failures.
 - Standalone `jsonschema` validation with
   `Draft202012Validator(schema/result.schema.json)` — **PASS** — all four files
   reported `VALID`.
-- Secret scan over text files and `checkpoints.sqlite` for common key/token/private
-  key patterns — **PASS** — 0 hits. `.env` is absent.
+- Secret scan over tracked text files and `checkpoints.sqlite` for common
+  key/token/private-key patterns — **PASS** — 0 hits in tracked files.
 - Required CLI runs (real Ollama `qwen3:4b`, each exit code 0):
   - `python run.py --scene datasets/case_a.json --request "Find three routes and recommend the shortest." --out results/result_A.json --session results/session.json`
   - `python run.py --scene datasets/case_a.json --request "Use case B obstacles and limit altitude to 4 m." --out results/result_B.json --session results/session.json`
